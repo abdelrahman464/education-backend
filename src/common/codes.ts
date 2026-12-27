@@ -18,6 +18,10 @@ export function generateStudentCode(): string {
   return `ST-${randomCode(4)}`;
 }
 
+export function generateLessonCode(): string {
+  return `L-${randomCode(4)}`;
+}
+
 export function normalizeCode(value: string): string {
   return value.trim().toUpperCase();
 }
@@ -28,4 +32,8 @@ export function isGroupCode(value: string): boolean {
 
 export function isStudentCode(value: string): boolean {
   return /^ST-[A-Z0-9]{4}$/.test(normalizeCode(value));
+}
+
+export function isLessonCode(value: string): boolean {
+  return /^L-[A-Z0-9]{4}$/.test(normalizeCode(value));
 }

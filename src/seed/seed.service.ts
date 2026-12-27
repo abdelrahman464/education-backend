@@ -5,6 +5,7 @@ import * as argon2 from 'argon2';
 import { Model } from 'mongoose';
 import { Admin, AdminDocument } from '../admin/admin.schema';
 import { GroupsService } from '../groups/groups.service';
+import { LessonsService } from '../lessons/lessons.service';
 
 @Injectable()
 export class SeedService implements OnModuleInit {
@@ -13,12 +14,14 @@ export class SeedService implements OnModuleInit {
   constructor(
     @InjectModel(Admin.name) private readonly admins: Model<AdminDocument>,
     private readonly groups: GroupsService,
+    private readonly lessons: LessonsService,
     private readonly config: ConfigService,
   ) {}
 
   async onModuleInit(): Promise<void> {
     await this.seedAdmin();
     await this.groups.seedIfEmpty();
+    await this.lessons.seedPyramidLesson();
   }
 
   private async seedAdmin(): Promise<void> {

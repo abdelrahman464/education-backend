@@ -1,7 +1,9 @@
 import {
   generateGroupCode,
+  generateLessonCode,
   generateStudentCode,
   isGroupCode,
+  isLessonCode,
   isStudentCode,
   normalizeCode,
 } from './codes';
@@ -14,13 +16,20 @@ describe('codes', () => {
     const students = new Set(
       Array.from({ length: 40 }, () => generateStudentCode()),
     );
+    const lessons = new Set(
+      Array.from({ length: 40 }, () => generateLessonCode()),
+    );
     expect(groups.size).toBeGreaterThan(30);
     expect(students.size).toBeGreaterThan(30);
+    expect(lessons.size).toBeGreaterThan(30);
     for (const code of groups) {
       expect(isGroupCode(code)).toBe(true);
     }
     for (const code of students) {
       expect(isStudentCode(code)).toBe(true);
+    }
+    for (const code of lessons) {
+      expect(isLessonCode(code)).toBe(true);
     }
   });
 

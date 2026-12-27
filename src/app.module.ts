@@ -8,6 +8,7 @@ import { AppController } from './app.controller';
 import { AuthModule } from './auth/auth.module';
 import { GroupsModule } from './groups/groups.module';
 import { HealthController } from './health.controller';
+import { LessonsModule } from './lessons/lessons.module';
 import { SeedModule } from './seed/seed.module';
 import { StudentsModule } from './students/students.module';
 
@@ -31,6 +32,7 @@ import { StudentsModule } from './students/students.module';
     AuthModule,
     GroupsModule,
     StudentsModule,
+    LessonsModule,
     SeedModule,
   ],
   controllers: [AppController, HealthController],
