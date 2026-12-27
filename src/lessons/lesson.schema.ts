@@ -49,6 +49,9 @@ export class Lesson {
 
   @Prop({ required: true, enum: ['draft', 'published'], default: 'draft' })
   status: LessonStatus;
+
+  @Prop({ type: [{ type: Types.ObjectId, ref: 'QuestionSet' }], default: [] })
+  setIds: Types.ObjectId[];
 }
 
 export const LessonSchema = SchemaFactory.createForClass(Lesson);

@@ -16,6 +16,7 @@ import { Student, StudentDocument } from '../students/student.schema';
 import { UpsertLessonDto } from './dto/upsert-lesson.dto';
 import { Lesson, LessonDocument } from './lesson.schema';
 import { Progress, ProgressDocument } from './progress.schema';
+import { isShapeId, normalizeParams } from './shapes';
 import { extractYoutubeId } from './youtube';
 
 const PLACEHOLDER_YOUTUBE = 'dQw4w9WgXcQ';
@@ -236,18 +237,12 @@ export class LessonsService {
       throw new BadRequestException('رابط يوتيوب غير صحيح');
     }
     for (const solid of dto.solids) {
-      if (solid.shapeId !== 'squarePyramid') {
-        throw new BadRequestException('هذا المجسم غير متاح بعد');
+      if (!isShapeId(solid.shapeId)) {
+        throw new BadRequestException('هذا المجسم غير معروف');
       }
-      const side = Number(solid.params.side);
-      const height = Number(solid.params.height);
-      if (
-        !Number.isFinite(side) ||
-        !Number.isFinite(height) ||
-        side <= 0 ||
-        height <= 0
-      ) {
-        throw new BadRequestException('أبعاد الهرم غير صحيحة');
+      const params = normalizeParams(solid.params);
+      if (Object.values(params).some((value) => value < 0)) {
+        throw new BadRequestException('أبعاد المجسم غير صحيحة');
       }
     }
     const uniqueGroupIds = [...new Set(dto.groupIds)];
@@ -281,10 +276,7 @@ export class LessonsService {
       solids: dto.solids.map((solid) => ({
         shapeId: solid.shapeId,
         caption: solid.caption.trim(),
-        params: {
-          side: Number(solid.params.side),
-          height: Number(solid.params.height),
-        },
+        params: normalizeParams(solid.params),
       })),
       groupIds: [...new Set(dto.groupIds)].map((id) => new Types.ObjectId(id)),
       status: dto.status ?? 'draft',
@@ -358,6 +350,7 @@ export class LessonsService {
       groupIds: Types.ObjectId[];
       order: number;
       status: Lesson['status'];
+      setIds?: Types.ObjectId[];
     },
     groupMap: Map<string, string>,
   ) {
@@ -374,6 +367,7 @@ export class LessonsService {
       groupNames: lesson.groupIds.map((id) => groupMap.get(String(id)) ?? ''),
       order: lesson.order,
       status: lesson.status,
+      setIds: (lesson.setIds ?? []).map((id) => String(id)),
     };
   }
 }

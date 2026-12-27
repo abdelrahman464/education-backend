@@ -6,6 +6,7 @@ import { Model } from 'mongoose';
 import { Admin, AdminDocument } from '../admin/admin.schema';
 import { GroupsService } from '../groups/groups.service';
 import { LessonsService } from '../lessons/lessons.service';
+import { QuizService } from '../quiz/quiz.service';
 
 @Injectable()
 export class SeedService implements OnModuleInit {
@@ -15,6 +16,7 @@ export class SeedService implements OnModuleInit {
     @InjectModel(Admin.name) private readonly admins: Model<AdminDocument>,
     private readonly groups: GroupsService,
     private readonly lessons: LessonsService,
+    private readonly quiz: QuizService,
     private readonly config: ConfigService,
   ) {}
 
@@ -22,6 +24,7 @@ export class SeedService implements OnModuleInit {
     await this.seedAdmin();
     await this.groups.seedIfEmpty();
     await this.lessons.seedPyramidLesson();
+    await this.quiz.seedPyramidQuiz();
   }
 
   private async seedAdmin(): Promise<void> {
