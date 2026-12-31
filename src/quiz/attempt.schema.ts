@@ -1,10 +1,15 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
+import type { QuestionAttachment } from './attachment';
+import { AttachmentSchema } from './question.schema';
 
 export type AttemptDocument = HydratedDocument<Attempt>;
 
 @Schema({ _id: false })
 export class AttemptItem {
+  @Prop({ default: '' })
+  questionId: string;
+
   @Prop({ required: true })
   prompt: string;
 
@@ -16,6 +21,15 @@ export class AttemptItem {
 
   @Prop({ required: true })
   chosenIndex: number;
+
+  @Prop({ default: '' })
+  imagePath: string;
+
+  @Prop({ type: AttachmentSchema, default: () => ({}) })
+  promptAttachment: QuestionAttachment;
+
+  @Prop({ type: [AttachmentSchema], default: [] })
+  optionAttachments: QuestionAttachment[];
 }
 
 export const AttemptItemSchema = SchemaFactory.createForClass(AttemptItem);

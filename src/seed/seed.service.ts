@@ -23,8 +23,8 @@ export class SeedService implements OnModuleInit {
   async onModuleInit(): Promise<void> {
     await this.seedAdmin();
     await this.groups.seedIfEmpty();
-    await this.lessons.seedPyramidLesson();
-    await this.quiz.seedPyramidQuiz();
+    await this.lessons.seedStudyLessons();
+    await this.quiz.seedStudyQuizzes();
   }
 
   private async seedAdmin(): Promise<void> {

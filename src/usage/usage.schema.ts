@@ -14,6 +14,9 @@ export class Usage {
   @Prop({ required: true })
   openedAt: Date;
 
+  @Prop()
+  lastSeenAt?: Date;
+
   @Prop({ default: 0 })
   durationSec: number;
 

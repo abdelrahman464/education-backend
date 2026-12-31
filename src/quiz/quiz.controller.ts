@@ -7,12 +7,22 @@ import {
   Patch,
   Post,
   Query,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { diskStorage } from 'multer';
+import { extname } from 'path';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { RequestUser } from '../common/auth.types';
 import { CurrentUser, Roles } from '../common/decorators';
 import { JwtAuthGuard } from '../common/jwt-auth.guard';
+import {
+  CopyLessonQuestionsDto,
+  ReorderQuestionsDto,
+  SaveQuestionsAsSetDto,
+} from './dto/attachment.dto';
 import { LinkSetsDto } from './dto/link-sets.dto';
 import { SubmitQuizDto } from './dto/submit-quiz.dto';
 import { UpsertQuestionDto } from './dto/upsert-question.dto';
@@ -36,6 +46,55 @@ export class QuizController {
   @Post('admin/question-sets')
   createSet(@Body() dto: UpsertSetDto) {
     return this.quiz.createSet(dto.name);
+  }
+
+  @Roles('admin')
+  @Post('admin/question-sets/from-questions')
+  saveAsSet(@Body() dto: SaveQuestionsAsSetDto) {
+    return this.quiz.saveQuestionsAsSet(dto.name, dto.questionIds);
+  }
+
+  @Roles('admin')
+  @Get('admin/question-sets/:id/lessons')
+  setLessons(@Param('id') id: string) {
+    return this.quiz.setLessons(id);
+  }
+
+  @Roles('admin')
+  @Post('admin/question-sets/:id/copy')
+  copySet(@Param('id') id: string) {
+    return this.quiz.copySet(id);
+  }
+
+  @Roles('admin')
+  @Post('admin/lessons/:id/copy-questions')
+  copyLessonQuestions(
+    @Param('id') id: string,
+    @Body() dto: CopyLessonQuestionsDto,
+  ) {
+    return this.quiz.copyLessonQuestions(id, dto);
+  }
+
+  @Roles('admin')
+  @Patch('admin/questions/reorder')
+  reorderQuestions(@Body() dto: ReorderQuestionsDto) {
+    return this.quiz.reorderQuestions(dto.ids);
+  }
+
+  @Roles('admin')
+  @Post('admin/questions/image')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: diskStorage({
+        destination: './uploads',
+        filename: (_req, file, cb) => {
+          cb(null, `${Date.now()}${extname(file.originalname)}`);
+        },
+      }),
+    }),
+  )
+  uploadImage(@UploadedFile() file?: Express.Multer.File) {
+    return { imagePath: file?.filename ?? '' };
   }
 
   @Roles('admin')
@@ -85,8 +144,18 @@ export class QuizController {
 
   @Roles('admin')
   @Get('admin/results')
-  results() {
-    return this.quiz.listResults();
+  results(
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('q') q?: string,
+  ) {
+    return this.quiz.listResults(Number(page) || 1, Number(limit) || 20, q);
+  }
+
+  @Roles('admin')
+  @Get('admin/results/analysis')
+  analysis() {
+    return this.quiz.questionAnalysis();
   }
 
   @Roles('admin')

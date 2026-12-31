@@ -7,6 +7,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { AppController } from './app.controller';
 import { AdminToolsModule } from './admin-tools/admin-tools.module';
 import { AuthModule } from './auth/auth.module';
+import { FilesModule } from './files/files.module';
 import { GroupsModule } from './groups/groups.module';
 import { HealthController } from './health.controller';
 import { LessonsModule } from './lessons/lessons.module';
@@ -37,6 +38,7 @@ import { UsageModule } from './usage/usage.module';
     StudentsModule,
     LessonsModule,
     QuizModule,
+    FilesModule,
     UsageModule,
     AdminToolsModule,
     SeedModule,

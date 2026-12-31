@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { MongooseModule } from '@nestjs/mongoose';
+import { Group, GroupSchema } from '../groups/group.schema';
 import { Lesson, LessonSchema } from '../lessons/lesson.schema';
 import { Progress, ProgressSchema } from '../lessons/progress.schema';
 import { Student, StudentSchema } from '../students/student.schema';
@@ -20,6 +21,7 @@ import { QuizService } from './quiz.service';
       { name: Lesson.name, schema: LessonSchema },
       { name: Progress.name, schema: ProgressSchema },
       { name: Student.name, schema: StudentSchema },
+      { name: Group.name, schema: GroupSchema },
     ]),
     JwtModule.registerAsync({
       imports: [ConfigModule],

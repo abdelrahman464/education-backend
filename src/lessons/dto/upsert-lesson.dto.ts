@@ -25,6 +25,11 @@ export class LessonSolidDto {
   @ApiProperty()
   @IsObject()
   params: Record<string, number>;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  glbPath?: string;
 }
 
 export class UpsertLessonDto {

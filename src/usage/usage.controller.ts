@@ -11,6 +11,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { RequestUser } from '../common/auth.types';
 import { CurrentUser, Roles } from '../common/decorators';
 import { JwtAuthGuard } from '../common/jwt-auth.guard';
+import { HeartbeatDto } from './dto/heartbeat.dto';
 import { UsageService } from './usage.service';
 
 @ApiTags('usage')
@@ -19,6 +20,12 @@ import { UsageService } from './usage.service';
 @Controller()
 export class UsageController {
   constructor(private readonly usage: UsageService) {}
+
+  @Roles('student')
+  @Get('student/profile')
+  ownProfile(@CurrentUser() user: RequestUser) {
+    return this.usage.ownProfile(user.sub);
+  }
 
   @Roles('student')
   @Post('student/lessons/:id/open')
@@ -33,13 +40,15 @@ export class UsageController {
   @Roles('student')
   @Post('student/usage/:id/heartbeat')
   heartbeat(
+    @CurrentUser() user: RequestUser,
     @Param('id') id: string,
-    @Body() body: { durationSec: number; completed?: boolean },
+    @Body() body: HeartbeatDto,
   ) {
     return this.usage.heartbeat(
+      user.sub,
       id,
-      body.durationSec ?? 0,
       Boolean(body.completed),
+      Boolean(body.resume),
     );
   }
 
@@ -48,7 +57,24 @@ export class UsageController {
   list(
     @Query('studentId') studentId?: string,
     @Query('lessonId') lessonId?: string,
+    @Query('groupId') groupId?: string,
+    @Query('q') q?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
-    return this.usage.list({ studentId, lessonId });
+    return this.usage.list({
+      studentId,
+      lessonId,
+      groupId,
+      q,
+      page: Number(page) || 1,
+      limit: Number(limit) || 20,
+    });
+  }
+
+  @Roles('admin')
+  @Get('admin/students/:id/usage')
+  studentUsage(@Param('id') id: string) {
+    return this.usage.studentSummary(id);
   }
 }

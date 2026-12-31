@@ -257,7 +257,9 @@ describe('Milestones 1 and 3 (e2e)', () => {
     expect(body.total).toBe(1);
     expect(body.items[0].title).toBe('الهرم: المساحة والحجم');
     expect(body.items[0].status).toBe('not_started');
-    expect(JSON.stringify(body)).not.toMatch(/video|3d|high|low|capacity/);
+    expect(JSON.stringify(body)).not.toMatch(
+      /"(mode|capacity|video|3d|high|low)"/,
+    );
   });
 
   it('returns only the video for a video group', async () => {

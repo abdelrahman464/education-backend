@@ -14,6 +14,9 @@ export class LessonSolid {
 
   @Prop({ type: Object, required: true })
   params: Record<string, number>;
+
+  @Prop({ default: '' })
+  glbPath: string;
 }
 
 export const LessonSolidSchema = SchemaFactory.createForClass(LessonSolid);

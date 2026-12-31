@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
@@ -8,7 +9,9 @@ import {
   IsString,
   Min,
   MinLength,
+  ValidateNested,
 } from 'class-validator';
+import { AttachmentDto } from './attachment.dto';
 
 export class UpsertQuestionDto {
   @ApiProperty()
@@ -36,4 +39,22 @@ export class UpsertQuestionDto {
   @IsOptional()
   @IsMongoId()
   setId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  imagePath?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => AttachmentDto)
+  promptAttachment?: AttachmentDto;
+
+  @ApiPropertyOptional({ type: [AttachmentDto] })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => AttachmentDto)
+  optionAttachments?: AttachmentDto[];
 }

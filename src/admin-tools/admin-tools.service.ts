@@ -95,14 +95,19 @@ export class AdminToolsService {
     const lessonMap = new Map(
       lessons.map((item) => [String(item._id), item.title]),
     );
+    const counts = new Map<string, number>();
+    for (const row of rows) {
+      const key = `${String(row.studentId)}:${String(row.lessonId)}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
     const header =
-      'studentCode,lessonTitle,openedAt,durationSec,completed,error';
+      'studentCode,lessonTitle,openedAt,durationSec,completed,error,openCount';
     return [
       header,
-      ...rows.map(
-        (row) =>
-          `${studentMap.get(String(row.studentId)) ?? ''},${lessonMap.get(String(row.lessonId)) ?? ''},${row.openedAt.toISOString()},${row.durationSec},${row.completed},${row.error}`,
-      ),
+      ...rows.map((row) => {
+        const key = `${String(row.studentId)}:${String(row.lessonId)}`;
+        return `${studentMap.get(String(row.studentId)) ?? ''},${lessonMap.get(String(row.lessonId)) ?? ''},${row.openedAt.toISOString()},${row.durationSec},${row.completed},${row.error},${counts.get(key) ?? 1}`;
+      }),
     ].join('\n');
   }
 

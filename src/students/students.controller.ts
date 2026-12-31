@@ -19,6 +19,7 @@ import { JwtAuthGuard } from '../common/jwt-auth.guard';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { ListStudentsDto } from './dto/list-students.dto';
 import { UpdateStudentDto } from './dto/update-student.dto';
+import { UsageService } from '../usage/usage.service';
 import { StudentsService } from './students.service';
 
 @ApiTags('students')
@@ -27,11 +28,19 @@ import { StudentsService } from './students.service';
 @Roles('admin')
 @Controller('admin/students')
 export class StudentsController {
-  constructor(private readonly students: StudentsService) {}
+  constructor(
+    private readonly students: StudentsService,
+    private readonly usage: UsageService,
+  ) {}
 
   @Get()
   list(@Query() query: ListStudentsDto) {
     return this.students.list(query);
+  }
+
+  @Get(':id')
+  profile(@Param('id') id: string) {
+    return this.usage.studentSummary(id);
   }
 
   @Post()

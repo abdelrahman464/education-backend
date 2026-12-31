@@ -12,6 +12,7 @@ import {
   normalizeCode,
 } from '../common/codes';
 import { Group, GroupDocument } from '../groups/group.schema';
+import { STUDY_LESSONS } from '../seed/study-content';
 import { Student, StudentDocument } from '../students/student.schema';
 import { UpsertLessonDto } from './dto/upsert-lesson.dto';
 import { Lesson, LessonDocument } from './lesson.schema';
@@ -32,7 +33,7 @@ export class LessonsService {
     private readonly students: Model<StudentDocument>,
   ) {}
 
-  async seedPyramidLesson(): Promise<void> {
+  async seedStudyLessons(): Promise<void> {
     await this.backfillLessonCodes();
     const count = await this.lessons.countDocuments();
     if (count > 0) {
@@ -43,27 +44,20 @@ export class LessonsService {
       return;
     }
     const groups = await this.groups.find().lean();
-    await this.lessons.create({
-      code: await this.uniqueLessonCode(),
-      title: 'الهرم: المساحة والحجم',
-      explanation:
-        'الهرم الرباعي المنتظم قاعدته مربع، ورأسه يقع فوق مركز القاعدة، وأوجهه الجانبية مثلثات متطابقة.',
-      formulas:
-        'المساحة الجانبية = ½ × محيط القاعدة × الارتفاع الجانبي\nالمساحة الكلية = الجانبية + مساحة القاعدة\nالحجم = ⅓ × مساحة القاعدة × الارتفاع',
-      examples:
-        'هرم رباعي منتظم طول ضلع قاعدته ٦ سم وارتفاعه ٤ سم. حجمه = ٤٨ سم³.',
-      youtubeUrl: '',
-      solids: [
-        {
-          shapeId: 'squarePyramid',
-          caption: 'هرم رباعي منتظم',
-          params: { side: 6, height: 4 },
-        },
-      ],
-      groupIds: groups.map((group) => group._id),
-      order: 1,
-      status: 'published',
-    });
+    for (const lesson of STUDY_LESSONS) {
+      await this.lessons.create({
+        code: await this.uniqueLessonCode(),
+        title: lesson.title,
+        explanation: lesson.explanation,
+        formulas: lesson.formulas,
+        examples: lesson.examples,
+        youtubeUrl: '',
+        solids: lesson.solids,
+        groupIds: groups.map((group) => group._id),
+        order: lesson.order,
+        status: 'published',
+      });
+    }
   }
 
   async listAdmin() {
@@ -227,6 +221,7 @@ export class LessonsService {
           shapeId: solid.shapeId,
           caption: solid.caption,
           params: solid.params,
+          glbPath: solid.glbPath ?? '',
         })),
       },
     };
@@ -277,6 +272,7 @@ export class LessonsService {
         shapeId: solid.shapeId,
         caption: solid.caption.trim(),
         params: normalizeParams(solid.params),
+        glbPath: solid.glbPath?.trim() ?? '',
       })),
       groupIds: [...new Set(dto.groupIds)].map((id) => new Types.ObjectId(id)),
       status: dto.status ?? 'draft',
