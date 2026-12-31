@@ -1,5 +1,6 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { mkdirSync } from 'fs';
 import { join } from 'path';
@@ -20,8 +21,12 @@ function isPrivateLanOrigin(origin: string) {
 }
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   mkdirSync(join(process.cwd(), 'uploads'), { recursive: true });
+  const isProduction = process.env.NODE_ENV === 'production';
+  if (isProduction) {
+    app.set('trust proxy', 1);
+  }
   const allowedOrigins = (process.env.CORS_ORIGIN ?? 'http://localhost:5173')
     .split(',')
     .map((value) => value.trim())
@@ -34,7 +39,7 @@ async function bootstrap() {
       if (
         !origin ||
         allowedOrigins.includes(origin) ||
-        isPrivateLanOrigin(origin)
+        (!isProduction && isPrivateLanOrigin(origin))
       ) {
         callback(null, true);
         return;
@@ -50,12 +55,14 @@ async function bootstrap() {
       forbidNonWhitelisted: true,
     }),
   );
-  const swagger = new DocumentBuilder()
-    .setTitle('Solid Geometry API')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .build();
-  SwaggerModule.setup('api', app, SwaggerModule.createDocument(app, swagger));
+  if (!isProduction || process.env.SWAGGER_ENABLED === 'true') {
+    const swagger = new DocumentBuilder()
+      .setTitle('Solid Geometry API')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
+    SwaggerModule.setup('api', app, SwaggerModule.createDocument(app, swagger));
+  }
   await app.listen(Number(process.env.PORT ?? 3000), '0.0.0.0');
 }
 void bootstrap();
