@@ -148,14 +148,25 @@ export class QuizController {
     @Query('page') page?: string,
     @Query('limit') limit?: string,
     @Query('q') q?: string,
+    @Query('groupId') groupId?: string,
+    @Query('lessonId') lessonId?: string,
   ) {
-    return this.quiz.listResults(Number(page) || 1, Number(limit) || 20, q);
+    return this.quiz.listResults(
+      Number(page) || 1,
+      Number(limit) || 20,
+      q,
+      groupId,
+      lessonId,
+    );
   }
 
   @Roles('admin')
   @Get('admin/results/analysis')
-  analysis() {
-    return this.quiz.questionAnalysis();
+  analysis(
+    @Query('groupId') groupId?: string,
+    @Query('lessonId') lessonId?: string,
+  ) {
+    return this.quiz.questionAnalysis(groupId, lessonId);
   }
 
   @Roles('admin')

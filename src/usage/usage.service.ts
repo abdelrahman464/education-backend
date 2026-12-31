@@ -251,6 +251,7 @@ export class UsageService {
         status: progress?.status ?? 'not_started',
         score: attempt?.score ?? progress?.score ?? null,
         quizTotal: attempt?.total ?? progress?.quizTotal ?? null,
+        attemptCount: attempt?.attemptNumber || (attempt ? 1 : 0),
         openCount: usage?.openCount ?? 0,
         durationSec: usage?.durationSec ?? 0,
         lastOpenedAt: usage?.lastOpenedAt ?? null,

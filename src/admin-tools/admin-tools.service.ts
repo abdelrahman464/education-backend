@@ -24,8 +24,9 @@ export class AdminToolsService {
   ) {}
 
   async qrPayload() {
-    const origin =
-      this.config.get<string>('PUBLIC_ORIGIN') ?? 'http://localhost:5173';
+    const origin = (
+      this.config.get<string>('PUBLIC_ORIGIN') ?? 'http://localhost:5173'
+    ).replace(/\/$/, '');
     const groups = await this.groups.find().lean();
     const students = await this.students.find().lean();
     const lessons = await this.lessons.find().lean();
@@ -62,12 +63,12 @@ export class AdminToolsService {
 
   async resultsCsv() {
     const rows = await this.resultRows();
-    const header = 'studentCode,lessonTitle,score,total';
+    const header = 'studentCode,lessonTitle,score,total,attemptCount';
     return [
       header,
       ...rows.map(
         (row) =>
-          `${row.studentCode},${row.lessonTitle},${row.score},${row.total}`,
+          `${row.studentCode},${row.lessonTitle},${row.score},${row.total},${row.attemptCount}`,
       ),
     ].join('\n');
   }
@@ -80,6 +81,7 @@ export class AdminToolsService {
       { header: 'lessonTitle', key: 'lessonTitle' },
       { header: 'score', key: 'score' },
       { header: 'total', key: 'total' },
+      { header: 'attemptCount', key: 'attemptCount' },
     ];
     sheet.addRows(await this.resultRows());
     return Buffer.from(await workbook.xlsx.writeBuffer());
@@ -126,6 +128,7 @@ export class AdminToolsService {
       lessonTitle: lessonMap.get(String(attempt.lessonId)) ?? '',
       score: attempt.score,
       total: attempt.total,
+      attemptCount: attempt.attemptNumber || 1,
     }));
   }
 }

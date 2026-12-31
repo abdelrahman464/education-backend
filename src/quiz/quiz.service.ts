@@ -23,6 +23,10 @@ import {
   normalizeAttachment,
   type QuestionAttachment,
 } from './attachment';
+import {
+  AttemptHistory,
+  AttemptHistoryDocument,
+} from './attempt-history.schema';
 import { Attempt, AttemptDocument } from './attempt.schema';
 import { UpsertQuestionDto } from './dto/upsert-question.dto';
 import { Question, QuestionDocument } from './question.schema';
@@ -37,6 +41,8 @@ export class QuizService {
     private readonly sets: Model<QuestionSetDocument>,
     @InjectModel(Attempt.name)
     private readonly attempts: Model<AttemptDocument>,
+    @InjectModel(AttemptHistory.name)
+    private readonly attemptHistories: Model<AttemptHistoryDocument>,
     @InjectModel(Lesson.name) private readonly lessons: Model<LessonDocument>,
     @InjectModel(Progress.name)
     private readonly progress: Model<ProgressDocument>,
@@ -158,15 +164,37 @@ export class QuizService {
     };
   }
 
-  async questionAnalysis() {
-    const attempts = await this.attempts.find().lean();
+  async questionAnalysis(groupId?: string, lessonId?: string) {
+    const attemptFilter = await this.attemptFilter({ groupId, lessonId });
+    const [attempts, lessons] = await Promise.all([
+      this.attempts.find(attemptFilter).lean(),
+      this.lessons.find().sort({ order: 1 }).lean(),
+    ]);
+    const lessonMap = new Map(
+      lessons.map((lesson) => [String(lesson._id), lesson]),
+    );
     const stats = new Map<
       string,
-      { prompt: string; total: number; correct: number }
+      {
+        lessonId: string;
+        lessonTitle: string;
+        lessonOrder: number;
+        order: number;
+        prompt: string;
+        total: number;
+        correct: number;
+      }
     >();
     for (const attempt of attempts) {
-      for (const item of attempt.items) {
-        const current = stats.get(item.prompt) ?? {
+      const lessonId = String(attempt.lessonId);
+      const lesson = lessonMap.get(lessonId);
+      attempt.items.forEach((item, index) => {
+        const key = `${lessonId}:${index}`;
+        const current = stats.get(key) ?? {
+          lessonId,
+          lessonTitle: lesson?.title ?? '',
+          lessonOrder: lesson?.order ?? 0,
+          order: index + 1,
           prompt: item.prompt,
           total: 0,
           correct: 0,
@@ -175,13 +203,18 @@ export class QuizService {
         if (item.chosenIndex === item.correctIndex) {
           current.correct += 1;
         }
-        stats.set(item.prompt, current);
-      }
+        stats.set(key, current);
+      });
     }
-    return [...stats.values()].map((row) => ({
-      ...row,
-      percent: row.total ? Math.round((row.correct / row.total) * 100) : 0,
-    }));
+    return [...stats.values()]
+      .sort(
+        (left, right) =>
+          left.lessonOrder - right.lessonOrder || left.order - right.order,
+      )
+      .map((row) => ({
+        ...row,
+        percent: row.total ? Math.round((row.correct / row.total) * 100) : 0,
+      }));
   }
 
   async removeSet(id: string) {
@@ -343,12 +376,17 @@ export class QuizService {
     const score = items.filter(
       (item) => item.chosenIndex === item.correctIndex,
     ).length;
+    const previousAttempts = await this.attemptHistories.countDocuments({
+      studentId: new Types.ObjectId(studentId),
+      lessonId: lesson._id,
+    });
     const attempt = await this.attempts.create({
       studentId: new Types.ObjectId(studentId),
       lessonId: lesson._id,
       items,
       score,
       total: items.length,
+      attemptNumber: previousAttempts + 1,
     });
     await this.progress.findOneAndUpdate(
       { studentId: new Types.ObjectId(studentId), lessonId: lesson._id },
@@ -359,9 +397,32 @@ export class QuizService {
   }
 
   async resetAttempt(studentId: string, lessonId: string) {
+    const studentObjectId = new Types.ObjectId(studentId);
+    const lessonObjectId = new Types.ObjectId(lessonId);
+    const current = await this.attempts.findOne({
+      studentId: studentObjectId,
+      lessonId: lessonObjectId,
+    });
+    if (current) {
+      await this.attemptHistories.updateOne(
+        {
+          studentId: studentObjectId,
+          lessonId: lessonObjectId,
+          attemptNumber: current.attemptNumber || 1,
+        },
+        {
+          $set: {
+            items: current.items,
+            score: current.score,
+            total: current.total,
+          },
+        },
+        { upsert: true },
+      );
+    }
     await this.attempts.deleteOne({
-      studentId: new Types.ObjectId(studentId),
-      lessonId: new Types.ObjectId(lessonId),
+      studentId: studentObjectId,
+      lessonId: lessonObjectId,
     });
     await this.progress.findOneAndUpdate(
       {
@@ -373,15 +434,15 @@ export class QuizService {
     return { ok: true };
   }
 
-  async listResults(page = 1, limit = 20, q?: string) {
+  async listResults(
+    page = 1,
+    limit = 20,
+    q?: string,
+    groupId?: string,
+    lessonId?: string,
+  ) {
     const skip = (Math.max(page, 1) - 1) * limit;
-    const filter: Record<string, unknown> = {};
-    if (q?.trim()) {
-      const matched = await this.students
-        .find({ code: { $regex: normalizeCode(q), $options: 'i' } })
-        .lean();
-      filter.studentId = { $in: matched.map((student) => student._id) };
-    }
+    const filter = await this.attemptFilter({ q, groupId, lessonId });
     const [attempts, total] = await Promise.all([
       this.attempts
         .find(filter)
@@ -393,26 +454,66 @@ export class QuizService {
     ]);
     const students = await this.students.find().lean();
     const lessons = await this.lessons.find().lean();
+    const groups = await this.groups.find().lean();
     const studentMap = new Map(
       students.map((student) => [String(student._id), student]),
     );
     const lessonMap = new Map(
       lessons.map((lesson) => [String(lesson._id), lesson]),
     );
+    const groupMap = new Map(groups.map((group) => [String(group._id), group]));
     return {
       page: Math.max(page, 1),
       limit,
       total,
-      items: attempts.map((attempt) => ({
-        id: String(attempt._id),
-        studentId: String(attempt.studentId),
-        studentCode: studentMap.get(String(attempt.studentId))?.code ?? '',
-        lessonId: String(attempt.lessonId),
-        lessonTitle: lessonMap.get(String(attempt.lessonId))?.title ?? '',
-        score: attempt.score,
-        total: attempt.total,
-      })),
+      items: attempts.map((attempt) => {
+        const student = studentMap.get(String(attempt.studentId));
+        const group = student
+          ? groupMap.get(String(student.groupId))
+          : undefined;
+        return {
+          id: String(attempt._id),
+          studentId: String(attempt.studentId),
+          studentCode: student?.code ?? '',
+          groupId: student ? String(student.groupId) : '',
+          groupName: group?.name ?? '',
+          lessonId: String(attempt.lessonId),
+          lessonTitle: lessonMap.get(String(attempt.lessonId))?.title ?? '',
+          score: attempt.score,
+          total: attempt.total,
+          attemptCount: attempt.attemptNumber || 1,
+        };
+      }),
     };
+  }
+
+  private async attemptFilter(input: {
+    q?: string;
+    groupId?: string;
+    lessonId?: string;
+  }) {
+    const filter: Record<string, unknown> = {};
+    if (input.lessonId && Types.ObjectId.isValid(input.lessonId)) {
+      filter.lessonId = new Types.ObjectId(input.lessonId);
+    }
+    const studentQuery: Record<string, unknown> = {};
+    if (input.groupId && Types.ObjectId.isValid(input.groupId)) {
+      studentQuery.groupId = new Types.ObjectId(input.groupId);
+    }
+    if (input.q?.trim()) {
+      studentQuery.code = {
+        $regex: normalizeCode(input.q),
+        $options: 'i',
+      };
+    }
+    if (Object.keys(studentQuery).length) {
+      const matched = await this.students
+        .find(studentQuery)
+        .select('_id')
+        .lean();
+      filter.studentId = { $in: matched.map((student) => student._id) };
+    }
+    return filter;
   }
 
   private async collectQuestions(lesson: LessonDocument) {

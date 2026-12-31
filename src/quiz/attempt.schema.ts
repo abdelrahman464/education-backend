@@ -50,6 +50,9 @@ export class Attempt {
 
   @Prop({ required: true })
   total: number;
+
+  @Prop({ default: 1 })
+  attemptNumber: number;
 }
 
 export const AttemptSchema = SchemaFactory.createForClass(Attempt);

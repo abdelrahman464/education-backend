@@ -29,7 +29,7 @@ async function bootstrap() {
   }
   const allowedOrigins = (process.env.CORS_ORIGIN ?? 'http://localhost:5173')
     .split(',')
-    .map((value) => value.trim())
+    .map((value) => value.trim().replace(/\/$/, ''))
     .filter(Boolean);
   app.enableCors({
     origin: (

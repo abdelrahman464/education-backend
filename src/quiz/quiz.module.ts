@@ -6,6 +6,7 @@ import { Group, GroupSchema } from '../groups/group.schema';
 import { Lesson, LessonSchema } from '../lessons/lesson.schema';
 import { Progress, ProgressSchema } from '../lessons/progress.schema';
 import { Student, StudentSchema } from '../students/student.schema';
+import { AttemptHistory, AttemptHistorySchema } from './attempt-history.schema';
 import { Attempt, AttemptSchema } from './attempt.schema';
 import { QuestionSet, QuestionSetSchema } from './question-set.schema';
 import { Question, QuestionSchema } from './question.schema';
@@ -18,6 +19,7 @@ import { QuizService } from './quiz.service';
       { name: Question.name, schema: QuestionSchema },
       { name: QuestionSet.name, schema: QuestionSetSchema },
       { name: Attempt.name, schema: AttemptSchema },
+      { name: AttemptHistory.name, schema: AttemptHistorySchema },
       { name: Lesson.name, schema: LessonSchema },
       { name: Progress.name, schema: ProgressSchema },
       { name: Student.name, schema: StudentSchema },
