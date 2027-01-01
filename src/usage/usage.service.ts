@@ -266,7 +266,7 @@ export class UsageService {
       groupCode: group.code,
       createdAt,
       lastLoginAt: student.lastLoginAt ?? null,
-      qr: await QRCode.toDataURL(student.code),
+      qr: await QRCode.toDataURL(student.code, { width: 512, margin: 2 }),
       totals: {
         openCount: opens.length,
         durationSec: opens.reduce((sum, row) => sum + row.durationSec, 0),

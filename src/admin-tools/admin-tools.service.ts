@@ -46,7 +46,7 @@ export class AdminToolsService {
           id: String(student._id),
           code: student.code,
           groupCode: groupMap.get(String(student.groupId))?.code ?? '',
-          qr: await QRCode.toDataURL(student.code),
+          qr: await QRCode.toDataURL(student.code, { width: 512, margin: 2 }),
         })),
       ),
       lessons: await Promise.all(
