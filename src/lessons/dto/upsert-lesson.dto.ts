@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
   IsIn,
@@ -22,9 +22,15 @@ export class LessonSolidDto {
   @MinLength(1)
   caption: string;
 
-  @ApiProperty()
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? (value as Record<string, number>)
+      : {},
+  )
   @IsObject()
-  params: Record<string, number>;
+  params: Record<string, number> = {};
 
   @ApiPropertyOptional()
   @IsOptional()

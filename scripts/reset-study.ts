@@ -11,7 +11,7 @@ import {
 } from '../src/seed/study-media';
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const STUDENTS_PER_GROUP = 25;
+const STUDENTS_PER_GROUP = 20;
 const GROUPS = [
   { name: 'مرتفعة · فيديو', capacity: 'high', mode: 'video' },
   { name: 'مرتفعة · مجسمات', capacity: 'high', mode: '3d' },

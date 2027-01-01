@@ -5,7 +5,7 @@ const argon2 = require('argon2');
 const mongoose = require('mongoose');
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const STUDENTS_PER_GROUP = 25;
+const STUDENTS_PER_GROUP = 20;
 
 function loadEnv() {
   const text = readFileSync(resolve(__dirname, '../.env'), 'utf8');

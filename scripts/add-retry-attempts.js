@@ -99,20 +99,8 @@ async function main() {
     { $set: { attemptNumber: 1 } },
   );
 
-  const existingRetries = await db.collection("attempts").countDocuments({
-    attemptNumber: { $gt: 1 },
-  });
-  if (existingRetries > 0) {
-    console.log(
-      JSON.stringify({
-        skipped: true,
-        reason: "retry attempts already exist",
-        retries: existingRetries,
-      }),
-    );
-    await mongoose.disconnect();
-    return;
-  }
+  await db.collection("attempthistories").deleteMany({});
+  await db.collection("attempts").updateMany({}, { $set: { attemptNumber: 1 } });
 
   const groupMap = new Map(groups.map((group) => [String(group._id), group]));
   const studentsByGroup = new Map();

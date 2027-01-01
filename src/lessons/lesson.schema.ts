@@ -4,7 +4,7 @@ import { HydratedDocument, Types } from 'mongoose';
 export type LessonDocument = HydratedDocument<Lesson>;
 export type LessonStatus = 'draft' | 'published';
 
-@Schema({ _id: false })
+@Schema({ _id: false, minimize: false })
 export class LessonSolid {
   @Prop({ required: true })
   shapeId: string;
@@ -12,7 +12,7 @@ export class LessonSolid {
   @Prop({ required: true, trim: true })
   caption: string;
 
-  @Prop({ type: Object, required: true })
+  @Prop({ type: Object, required: true, default: {} })
   params: Record<string, number>;
 
   @Prop({ default: '' })

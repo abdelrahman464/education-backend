@@ -173,14 +173,19 @@ function sessionDuration(rand, group, completed) {
 }
 
 function studentProfile(rand, group) {
-  const late = chance(rand, group.capacity === "low" ? 0.12 : 0.06);
-  const accuracyBase = group.capacity === "high" ? 0.78 : 0.58;
-  const modeBoost = group.mode === "3d" ? 0.04 : 0;
+  const accuracyBase =
+    group.capacity === "high" && group.mode === "video"
+      ? 0.88
+      : group.capacity === "high"
+        ? 0.78
+        : group.mode === "3d"
+          ? 0.62
+          : 0.48;
   return {
-    kind: late ? "late" : "regular",
+    kind: "regular",
     lessonsToFinish: 4,
-    startDelay: late ? randInt(rand, 1, 3) : 0,
-    accuracy: clamp(accuracyBase + modeBoost + (rand() - 0.5) * 0.16, 0.38, 0.95),
+    startDelay: 0,
+    accuracy: clamp(accuracyBase + (rand() - 0.5) * 0.1, 0.36, 0.96),
   };
 }
 

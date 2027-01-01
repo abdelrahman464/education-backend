@@ -220,7 +220,7 @@ export class LessonsService {
         solids: lesson.solids.map((solid) => ({
           shapeId: solid.shapeId,
           caption: solid.caption,
-          params: solid.params,
+          params: solid.params ?? {},
           glbPath: solid.glbPath ?? '',
         })),
       },
@@ -358,7 +358,12 @@ export class LessonsService {
       formulas: lesson.formulas,
       examples: lesson.examples,
       youtubeUrl: lesson.youtubeUrl,
-      solids: lesson.solids,
+      solids: lesson.solids.map((solid) => ({
+        shapeId: solid.shapeId,
+        caption: solid.caption,
+        params: solid.params ?? {},
+        glbPath: solid.glbPath ?? '',
+      })),
       groupIds: lesson.groupIds.map((id) => String(id)),
       groupNames: lesson.groupIds.map((id) => groupMap.get(String(id)) ?? ''),
       order: lesson.order,
